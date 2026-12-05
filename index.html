@@ -1,0 +1,290 @@
+
+<!DOCTYPE html>
+<html lang="ps" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Walizada AI</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #0b1220;
+      color: #f4f7fc;
+      font-family: Tahoma, Arial, sans-serif;
+    }
+
+    .app {
+      max-width: 850px;
+      min-height: 100vh;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #142238;
+      border-bottom: 1px solid #293b52;
+      padding: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg,#20d5a5,#087e91);
+      color: #06221c;
+      font-size: 23px;
+      font-weight: bold;
+    }
+
+    h1 { font-size: 19px; margin: 0 0 5px; }
+    .status { color: #9aabc1; font-size: 12px; }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    #newChat {
+      background: #263750;
+      color: white;
+      border: 1px solid #3a4c63;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    #chat {
+      flex: 1;
+      padding: 20px 15px;
+      overflow-y: auto;
+    }
+
+    .welcome {
+      text-align: center;
+      margin: 65px auto 35px;
+      max-width: 500px;
+    }
+
+    .welcome .symbol { font-size: 48px; }
+    .welcome h2 { color: #20d5a5; }
+    .welcome p { color: #a5b4c8; line-height: 2; }
+
+    .message {
+      max-width: 85%;
+      padding: 13px 15px;
+      margin: 13px 0;
+      border-radius: 14px;
+      line-height: 1.9;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .user {
+      background: #17534e;
+      margin-right: auto;
+    }
+
+    .assistant {
+      background: #1c2c43;
+      margin-left: auto;
+    }
+
+    .error { color: #ffb5b5; }
+
+    .composer {
+      position: sticky;
+      bottom: 0;
+      background: #142238;
+      border-top: 1px solid #293b52;
+      padding: 14px;
+    }
+
+    form {
+      display: flex;
+      gap: 9px;
+      max-width: 800px;
+      margin: auto;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 15px;
+      background: #0b1220;
+      color: white;
+      border: 1px solid #34465d;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus { border-color: #20d5a5; }
+
+    #send {
+      background: #20d5a5;
+      color: #06221c;
+      border: 0;
+      border-radius: 12px;
+      padding: 0 20px;
+      font-weight: bold;
+    }
+
+    button:disabled { opacity: .6; }
+
+    .footer {
+      text-align: center;
+      color: #8292a8;
+      font-size: 11px;
+      padding-top: 10px;
+    }
+
+    @media(max-width:480px) {
+      .message { max-width: 95%; }
+      .welcome { margin-top: 45px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <header>
+      <div class="brand">
+        <div class="logo">W</div>
+        <div>
+          <h1>Walizada AI</h1>
+          <div class="status">ستاسو هوښیار مرستیال</div>
+        </div>
+      </div>
+      <button id="newChat" type="button">نوې خبرې +</button>
+    </header>
+
+    <main id="chat" aria-live="polite">
+      <section class="welcome" id="welcome">
+        <div class="symbol">✦</div>
+        <h2>Walizada AI ته ښه راغلاست</h2>
+        <p>
+          خپله پوښتنه ولیکئ او له خپل هوښیار
+          مرستیال سره خبرې پیل کړئ.
+        </p>
+      </section>
+    </main>
+
+    <section class="composer">
+      <form id="chatForm">
+        <input
+          id="messageInput"
+          type="text"
+          placeholder="خپله پوښتنه ولیکئ..."
+          maxlength="5000"
+          autocomplete="off"
+          required
+        >
+        <button id="send" type="submit">لېږل</button>
+      </form>
+      <div class="footer">Walizada AI</div>
+    </section>
+
+  </div>
+
+  <script>
+    "use strict";
+
+    // د خوندي Backend لینک به په بل ګام کې ورزیاتوو.
+    const API_ENDPOINT = "";
+
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("messageInput");
+    const sendButton = document.getElementById("send");
+    const newChatButton = document.getElementById("newChat");
+
+    function addMessage(text, sender) {
+      const item = document.createElement("div");
+      item.className = "message " + sender;
+      item.textContent = text;
+      chat.appendChild(item);
+      chat.scrollTop = chat.scrollHeight;
+      return item;
+    }
+
+    async function askAI(message) {
+      if (!API_ENDPOINT) {
+        throw new Error("Backend لا تر اوسه نه دی نښلول شوی.");
+      }
+
+      const response = await fetch(API_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "د ځواب ترلاسه کولو ستونزه");
+      }
+
+      if (!data.answer) {
+        throw new Error("ځواب ترلاسه نه شو.");
+      }
+
+      return data.answer;
+    }
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const message = input.value.trim();
+      if (!message) return;
+
+      addMessage(message, "user");
+      input.value = "";
+      input.disabled = true;
+      sendButton.disabled = true;
+      sendButton.textContent = "انتظار...";
+
+      try {
+        const answer = await askAI(message);
+        addMessage(answer, "assistant");
+      } catch (error) {
+        addMessage(error.message, "assistant");
+      } finally {
+        input.disabled = false;
+        sendButton.disabled = false;
+        sendButton.textContent = "لېږل";
+        input.focus();
+      }
+    });
+
+    newChatButton.addEventListener("click", function() {
+      chat.innerHTML = `
+        <section class="welcome">
+          <div class="symbol">✦</div>
+          <h2>Walizada AI ته ښه راغلاست</h2>
+          <p>خپله نوې پوښتنه ولیکئ.</p>
+        </section>
+      `;
+      input.value = "";
+      input.focus();
+    });
+  </script>
+</body>
+</html>
